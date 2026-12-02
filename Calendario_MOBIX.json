@@ -210,6 +210,11 @@
       "yarisa": true,
       "camila": false,
       "camilaF": false
+    },
+    "2026-12-28": {
+      "camilaF": true,
+      "yarisa": false,
+      "camila": false
     }
   }
 }
