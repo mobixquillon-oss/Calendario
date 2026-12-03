@@ -1,0 +1,311 @@
+<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>MOBIX | Turnos</title>
+<style>
+*{box-sizing:border-box}body{background:#000;color:#fff;font:16px Arial;margin:0}main{max-width:1000px;margin:auto;padding:18px}h1{font-size:25px}b{color:#42dcd7}
+.bar{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin:20px 0}
+button:disabled{opacity:.35;cursor:not-allowed}button{padding:10px 14px;border:1px solid #36656b;background:#101a1e;color:white;border-radius:8px;cursor:pointer}
+.calendar{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}
+.day{min-height:105px;background:#0c1115;border:1px solid #344149;border-radius:8px;padding:7px}
+.empty{background:none;border:0}
+.day.holiday{border:2px solid #e54848;background:#220b0d}
+.week{text-align:center;color:#a8bec4;padding:10px 0}
+.tag{display:block;border-radius:5px;padding:5px;margin:4px 0;color:#071115;font-size:12px;font-weight:bold}
+.pink{background:#f6a2cc}.blue{background:#65b9f4}.purple{background:#c7a0fa}
+.legend{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.legend span{padding:9px;border-radius:7px;color:#111;font-weight:bold}.legend span em{font-style:normal;font-weight:700;opacity:.8}
+.legend .legend-title{padding:0;color:#a9b6be;font-size:13px;font-weight:normal}
+.muted{color:#a9b6be;font-size:13px}
+.modal{display:none;position:fixed;inset:0;background:#000c;align-items:center;justify-content:center;padding:15px;z-index:50}.modal.open{display:flex}
+.panel{background:#101719;border:1px solid #43dcd7;border-radius:14px;padding:22px;width:min(400px,100%)}
+.panel h3{margin:0 0 6px}.panel .holiday-note{color:#ff8a8a;font-size:13px;font-weight:bold;margin:0 0 6px}
+#modal label{display:block;padding:13px;margin:9px 0;color:#111;border-radius:7px;font-weight:bold;cursor:pointer}
+input[type=checkbox]{width:20px;height:20px;vertical-align:middle}
+#save,#loginOk{background:#43dcd7;color:#001515;font-weight:bold}
+/* Encabezado y reloj */
+.mobix-top{position:relative;background:#000;border-bottom:1px solid #334;padding:18px 260px 18px 24px;margin-bottom:18px;min-height:112px}
+.mobix-top h1{margin:0 0 4px;font-size:29px}
+.mobix-byline{display:flex;align-items:center;gap:15px;flex-wrap:wrap;font-size:14px}
+.mobix-clock{position:absolute;right:16px;top:50%;transform:translateY(-50%);background:#000;border:2px solid #398BDB;border-radius:11px;padding:12px 14px;min-width:290px;text-align:center;box-shadow:0 3px 12px #0007}
+.mobix-clock-label,.mobix-clock-date{font-size:12px;font-weight:bold;color:#fff}
+.mobix-clock-label{margin-bottom:5px}.mobix-clock-date{font-size:13px;font-weight:650;margin-top:4px;font-variant-numeric:tabular-nums}
+.mobix-clock-time{display:block;color:#fff;font-family:Arial,Helvetica,sans-serif;font-size:31px;font-weight:800;letter-spacing:2px;line-height:1.35;font-variant-numeric:tabular-nums;white-space:nowrap}
+.mobix-author{display:inline-flex;align-items:baseline;gap:6px;white-space:nowrap}
+.mobix-signature{display:inline-block;position:relative;overflow:hidden;white-space:nowrap;vertical-align:baseline;font-family:"Segoe Script","Brush Script MT","Lucida Handwriting",cursive;font-style:italic;font-size:21px;font-weight:600;line-height:1.35;color:#fff;max-width:0;animation:mobixWriteSignature 3.2s steps(28,end) .35s forwards}
+.mobix-signature::after{content:"";position:absolute;right:0;top:12%;height:75%;border-right:2px solid #69dfff;animation:mobixPenBlink .5s step-end 7, mobixPenHide .1s linear 3.6s forwards}
+@keyframes mobixWriteSignature{to{max-width:220px}}@keyframes mobixPenBlink{50%{opacity:0}}@keyframes mobixPenHide{to{opacity:0}}
+@media(prefers-reduced-motion:reduce){.mobix-signature{max-width:none;animation:none}.mobix-signature::after{display:none}}
+/* Navegación del mes, hoy y estado */
+.month-nav{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:8px;margin:20px 0}
+.month-nav h2{margin:0;text-align:center}
+.month-nav .nav-center{display:flex;flex-direction:column;align-items:center;gap:6px}
+#today{padding:5px 12px;font-size:13px}
+.day.today{border:2px solid #43dcd7;box-shadow:0 0 0 1px #43dcd7 inset}
+.day .num{display:flex;align-items:center;gap:6px}
+.day .today-badge{background:#43dcd7;color:#001515;border-radius:4px;padding:1px 5px;font-size:10px;font-weight:800}
+.admin .day:not(.empty){cursor:pointer}.admin .day:not(.empty):hover{border-color:#43dcd7}
+.save-state{font-size:13px;color:#a9b6be}.save-state.ok{color:#5fd6a0}.save-state.error{color:#ffbf73}
+#retry{padding:6px 12px;font-size:13px;margin-left:8px}
+.login-help{font-size:13px;color:#c6d3d8;line-height:1.5}.login-help summary{cursor:pointer;color:#43dcd7;font-weight:bold}
+.login-help ol{padding-left:20px;margin:8px 0}.login-help a{color:#43dcd7}
+#token{width:100%;padding:11px;border:1px solid #455;border-radius:8px;background:#0c111b;color:#fff;font:inherit;margin:6px 0}
+.remember{display:flex;align-items:center;gap:8px;font-size:13px;margin:8px 0;cursor:pointer}
+.login-error{color:#ffbf73;font-size:13px;min-height:18px;margin:6px 0}
+@media(max-width:700px){.mobix-top{padding-right:12px}.mobix-clock{position:static;transform:none;margin-top:12px;width:fit-content;min-width:0;max-width:100%;text-align:left}.mobix-clock-time{font-size:27px}}
+@media(max-width:600px){main{padding:9px}h1{font-size:21px}.mobix-top{padding:15px 12px}.mobix-top h1{font-size:23px}.mobix-byline{gap:8px}.mobix-signature{font-size:18px}@keyframes mobixWriteSignature{to{max-width:195px}}
+ .calendar{gap:3px}.day{min-height:80px;padding:4px}.tag{font-size:10px;padding:3px 2px}.week{font-size:11px}
+ .month-nav h2{font-size:19px}.month-nav button{padding:9px 10px}.day .today-badge{font-size:8px;padding:1px 3px}}
+/* Impresión: una hoja A4 con el mes */
+@media print{
+ @page{size:A4 portrait;margin:10mm}
+ html,body,main{background:#fff!important;color:#000!important;width:100%!important;max-width:none!important;margin:0!important;padding:0!important}
+ .mobix-top,.legend,main>p,.bar,#status,.modal,.month-nav button{display:none!important}
+ .month-nav{display:flex!important;justify-content:center;margin:0 0 8mm!important}
+ #title{font-size:19px!important;color:#000!important}
+ .calendar{gap:3px!important}.week{font-size:11px!important;padding:5px 0!important;color:#526170!important}
+ .day{height:32mm!important;min-height:0!important;padding:4px!important;border:1px solid #56616b!important;border-radius:5px!important;background:#fff!important;color:#000!important;overflow:hidden!important;break-inside:avoid}
+ .day.holiday{border:2px solid #d32835!important}.day.today{box-shadow:none!important;border:1px solid #56616b!important}.today-badge{display:none!important}
+ .day.empty{border:0!important}
+ .tag{font-size:10px!important;line-height:1.2!important;padding:3px!important;margin:3px 0!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+ .calendar,main{break-inside:avoid}
+}
+</style>
+<main>
+<header class="mobix-top"><h1>MOB<b>IX</b> | Calendario de turnos</h1><div class="mobix-byline"><span class="mobix-author">Creado por <span class="mobix-signature">Eduardo Baeza</span></span></div><div class="mobix-clock" role="timer" aria-label="Hora actual de Chile"><div class="mobix-clock-label">◷ Hora actual · Chile</div><div class="mobix-clock-time" id="mobixCurrentTime">--:--:--</div><div class="mobix-clock-date" id="mobixCurrentDate">--/--/----</div></div></header>
+<div class="legend" id="legend"></div>
+<p class="muted">Los feriados nacionales de Chile (2026 y 2027) se destacan en rojo.</p>
+<div class="bar"><button id="auth">Ingresar como administrador</button><span id="mode" class="muted">Solo lectura</span></div>
+<div class="month-nav"><button id="prev">‹ Anterior</button><div class="nav-center"><h2 id="title"></h2><button id="today">Hoy</button></div><button id="next">Siguiente ›</button></div>
+<div id="calendar" class="calendar"></div>
+<p class="muted" id="hint">Los turnos se leen desde GitHub. Para cambiarlos, ingrese como administrador y toque un día: se guarda solo.</p>
+<div class="bar"><button id="export">Exportar respaldo</button><button id="import">Importar respaldo</button><button onclick="print()">Imprimir</button><input id="file" type="file" accept=".json" hidden></div>
+<p class="muted" id="status"><span id="saveState" class="save-state"></span><button id="retry" hidden>Reintentar</button></p>
+</main>
+<div id="modal" class="modal"><div class="panel" role="dialog" aria-modal="true" aria-labelledby="date"><h3 id="date"></h3><p id="holidayNote" class="holiday-note" hidden></p><div id="workerChecks"></div><div class="bar"><button id="cancel">Cancelar</button><button id="save">Guardar</button></div></div></div>
+<div id="loginModal" class="modal"><div class="panel" role="dialog" aria-modal="true" aria-labelledby="loginTitle">
+ <h3 id="loginTitle">Ingresar como administrador</h3>
+ <p class="login-help">Pegue el token de GitHub con permiso sobre el repositorio <b>Calendario</b>. Con él, cada cambio se guarda directamente en <b>Calendario_MOBIX.json</b>.</p>
+ <input id="token" type="password" autocomplete="off" spellcheck="false" placeholder="github_pat_…">
+ <label class="remember"><input type="checkbox" id="remember" checked> Recordar en este equipo</label>
+ <p class="login-error" id="loginError"></p>
+ <details class="login-help"><summary>¿Cómo creo el token?</summary><ol>
+  <li>Entre a <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">GitHub › Settings › Fine-grained tokens › Generate new token</a> con la cuenta <b>mobixquillon-oss</b>.</li>
+  <li>Nombre: «Calendario MOBIX». Expiración: la que prefiera (por ejemplo, 1 año).</li>
+  <li>Repository access: <b>Only select repositories</b> › <b>Calendario</b>.</li>
+  <li>Permissions › Repository permissions › <b>Contents: Read and write</b>.</li>
+  <li>Presione <b>Generate token</b>, cópielo y péguelo aquí.</li></ol>
+  <p>El token queda solo en este navegador; no se escribe en la página ni en GitHub.</p></details>
+ <div class="bar"><button id="forget" hidden>Olvidar token guardado</button><span></span><button id="loginCancel">Cancelar</button><button id="loginOk">Ingresar</button></div>
+</div></div>
+<script>
+// ===== Configuración =====
+const OWNER='mobixquillon-oss',REPO='Calendario',FILE='Calendario_MOBIX.json';
+const API='https://api.github.com/repos/'+OWNER+'/'+REPO+'/contents/'+FILE;
+const PUBLIC_JSON='https://mobixquillon-oss.github.io/Calendario/Calendario_MOBIX.json';
+// Dirección del Worker de Cloudflare. Con ella, el administrador entra con su clave corta
+// y el token de GitHub queda guardado como secreto en Cloudflare. Vacía = entrar con token.
+const SYNC_API='';
+const useWorker=!!SYNC_API,WORKER=SYNC_API.replace(/\/$/,'');
+const WORKERS=[['camilaF','Camila F','purple'],['yarisa','Yariza','pink'],['camila','Camila M','blue']];
+const KEY='mobix_calendario_turnos_v1',PENDING_KEY='mobix_calendario_pendientes_v1',TOKEN_KEY='mobix_calendario_token_v1';
+const HOLIDAYS={
+'2026-01-01':['Año Nuevo',1],'2026-04-03':['Viernes Santo',0],'2026-04-04':['Sábado Santo',0],
+'2026-05-01':['Día del Trabajo',1],'2026-05-21':['Glorias Navales',0],
+'2026-06-21':['Pueblos Indígenas',0],'2026-06-29':['San Pedro y San Pablo',0],
+'2026-07-16':['Virgen del Carmen',0],'2026-08-15':['Asunción de la Virgen',0],
+'2026-09-18':['Independencia Nacional',1],'2026-09-19':['Glorias del Ejército',1],
+'2026-10-12':['Encuentro de Dos Mundos',0],'2026-10-31':['Iglesias Evangélicas',0],
+'2026-11-01':['Todos los Santos',0],'2026-12-08':['Inmaculada Concepción',0],
+'2026-12-25':['Navidad',1],
+'2027-01-01':['Año Nuevo',1],'2027-03-26':['Viernes Santo',0],'2027-03-27':['Sábado Santo',0],
+'2027-05-01':['Día del Trabajo',1],'2027-05-21':['Glorias Navales',0],
+'2027-06-21':['Pueblos Indígenas',0],'2027-06-28':['San Pedro y San Pablo',0],
+'2027-07-16':['Virgen del Carmen',0],'2027-08-15':['Asunción de la Virgen',0],
+'2027-09-17':['Feriado Fiestas Patrias',0],'2027-09-18':['Independencia Nacional',1],
+'2027-09-19':['Glorias del Ejército',1],'2027-10-11':['Encuentro de Dos Mundos',0],
+'2027-10-31':['Iglesias Evangélicas',0],'2027-11-01':['Todos los Santos',0],
+'2027-12-08':['Inmaculada Concepción',0],'2027-12-25':['Navidad',1]
+};
+// ===== Estado =====
+const $=id=>document.getElementById(id),pad=n=>String(n).padStart(2,'0');
+const store={get(k,f){try{return JSON.parse(localStorage.getItem(k))??f}catch{return f}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}},del(k){try{localStorage.removeItem(k)}catch{}}};
+let data=store.get(KEY,{})||{};            // turnos confirmados en GitHub
+let pending=store.get(PENDING_KEY,{})||{}; // cambios aún no guardados (fecha → turnos o null)
+let token='',admin=false,saving=false,day=null;
+// Mes actual según la hora de Chile.
+const todayCL=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Santiago',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+let year=+todayCL.slice(0,4),month=+todayCL.slice(5,7)-1;
+const key=d=>year+'-'+pad(month+1)+'-'+pad(d);
+const view=()=>{const v={...data};for(const [k,t] of Object.entries(pending)){if(t)v[k]=t;else delete v[k]}return v};
+const longDate=k=>{const [y,m,d]=k.split('-').map(Number);const s=new Intl.DateTimeFormat('es-CL',{weekday:'long',day:'numeric',month:'long',year:'numeric'}).format(new Date(y,m-1,d));return s.charAt(0).toUpperCase()+s.slice(1)};
+function setState(text,kind=''){$('saveState').textContent=text;$('saveState').className='save-state '+kind}
+
+// ===== Dibujo del calendario =====
+function render(){
+ const c=$('calendar'),v=view();c.replaceChildren();
+ const t=new Intl.DateTimeFormat('es-CL',{month:'long',year:'numeric'}).format(new Date(year,month,1));
+ $('title').textContent=t.charAt(0).toLocaleUpperCase('es-CL')+t.slice(1);
+ for(const n of ['Lun','Mar','Mié','Jue','Vie','Sáb','Dom']){const e=document.createElement('div');e.className='week';e.textContent=n;c.append(e)}
+ for(let i=0;i<(new Date(year,month,1).getDay()+6)%7;i++){const e=document.createElement('div');e.className='day empty';c.append(e)}
+ const counts=Object.fromEntries(WORKERS.map(([id])=>[id,0]));
+ for(let d=1;d<=new Date(year,month+1,0).getDate();d++){
+  const k=key(d),e=document.createElement('div');e.className='day';
+  const h=HOLIDAYS[k];if(h)e.classList.add('holiday');
+  const num=document.createElement('div');num.className='num';num.append(Object.assign(document.createElement('strong'),{textContent:d}));
+  if(k===todayCL){e.classList.add('today');num.append(Object.assign(document.createElement('span'),{className:'today-badge',textContent:'HOY'}))}
+  e.append(num);
+  if(h)e.title='Feriado: '+h[0]+(h[1]?' (irrenunciable)':'');
+  for(const [id,name,cls] of WORKERS)if(v[k]?.[id]){counts[id]++;e.append(Object.assign(document.createElement('span'),{className:'tag '+cls,textContent:name}))}
+  e.onclick=()=>openDay(k);
+  c.append(e);
+ }
+ // Leyenda con el total de turnos de cada trabajadora en el mes mostrado.
+ const lg=$('legend');lg.replaceChildren(Object.assign(document.createElement('span'),{className:'legend-title',textContent:'Turnos de '+new Intl.DateTimeFormat('es-CL',{month:'long'}).format(new Date(year,month,1))+':'}));
+ for(const [id,name,cls] of WORKERS){const s=document.createElement('span');s.className=cls;s.append(name+' ');s.append(Object.assign(document.createElement('em'),{textContent:'· '+counts[id]}));lg.append(s)}
+ updateAuth();
+}
+function updateAuth(){
+ $('auth').textContent=admin?'Cerrar sesión':'Ingresar como administrador';
+ $('mode').textContent=admin?'Modo administrador: toque un día para editar':'Solo lectura';
+ $('import').disabled=!admin;document.body.classList.toggle('admin',admin);
+}
+
+// ===== Edición de un día =====
+function openDay(k){
+ if(!admin)return;day=k;const v=view()[k]||{},h=HOLIDAYS[k];
+ $('date').textContent=longDate(k);
+ $('holidayNote').hidden=!h;if(h)$('holidayNote').textContent='Feriado: '+h[0]+(h[1]?' · irrenunciable (el comercio cierra)':'');
+ const box=$('workerChecks');box.replaceChildren();
+ for(const [id,name,cls] of WORKERS){const l=document.createElement('label');l.className=cls;const i=document.createElement('input');i.type='checkbox';i.id='chk_'+id;i.checked=!!v[id];l.append(i,' '+name);box.append(l)}
+ $('modal').classList.add('open');$('save').focus();
+}
+function closeModal(id){$(id).classList.remove('open')}
+$('cancel').onclick=()=>closeModal('modal');
+$('save').onclick=()=>{
+ if(!admin||!day)return;
+ const v=Object.fromEntries(WORKERS.map(([id])=>[id,$('chk_'+id).checked]));
+ pending[day]=WORKERS.some(([id])=>v[id])?v:null;store.set(PENDING_KEY,pending);
+ closeModal('modal');render();saveToGitHub();
+};
+
+// ===== GitHub =====
+const b64encode=s=>btoa(Array.from(new TextEncoder().encode(s),x=>String.fromCharCode(x)).join(''));
+const b64decode=s=>new TextDecoder().decode(Uint8Array.from(atob(s.replace(/\s/g,'')),c=>c.charCodeAt(0)));
+const ghHeaders=()=>({'Accept':'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28',...(token?{'Authorization':'Bearer '+token}:{})});
+const turnsOf=p=>{const t=p&&p.data&&typeof p.data==='object'&&!Array.isArray(p.data)?p.data:p;if(!t||typeof t!=='object'||Array.isArray(t))throw Error('JSON inválido');return t};
+async function readGitHub(){
+ if(useWorker){
+  const r=await fetch(WORKER+'/calendar?t='+Date.now(),{cache:'no-store'});
+  if(!r.ok){const e=Error('el servidor respondió '+r.status);e.status=r.status;throw e}
+  const p=await r.json();return {turns:turnsOf(p),sha:p.sha||null};
+ }
+ const r=await fetch(API+'?t='+Date.now(),{headers:ghHeaders(),cache:'no-store'});
+ if(!r.ok){const e=Error('GitHub respondió '+r.status);e.status=r.status;throw e}
+ const f=await r.json();return {turns:turnsOf(JSON.parse(b64decode(f.content))),sha:f.sha};
+}
+// Guarda los cambios pendientes sobre la versión más reciente de GitHub,
+// para no borrar cambios hechos desde otro equipo.
+async function saveToGitHub(){
+ if(!admin||saving||!Object.keys(pending).length)return;
+ saving=true;$('retry').hidden=true;setState('Guardando en GitHub…');
+ try{
+  for(let attempt=0;attempt<3&&Object.keys(pending).length;attempt++){
+   const batch={...pending},{turns,sha}=await readGitHub(),merged={...turns};
+   for(const [k,v] of Object.entries(batch)){if(v)merged[k]=v;else delete merged[k]}
+   const sorted=Object.fromEntries(Object.entries(merged).sort(([a],[b])=>a.localeCompare(b)));
+   const days=Object.keys(batch).sort().map(k=>k.split('-').reverse().join('-'));
+   const message='Turnos: '+days.join(', ');
+   const r=useWorker
+    ?await fetch(WORKER+'/calendar',{method:'PUT',headers:{'Content-Type':'application/json','Authorization':'Bearer '+token},body:JSON.stringify({app:'MOBIX calendario',data:sorted,message,...(sha?{sha}:{})})})
+    :await fetch(API,{method:'PUT',headers:{...ghHeaders(),'Content-Type':'application/json'},body:JSON.stringify({message,content:b64encode(JSON.stringify({app:'MOBIX calendario',data:sorted},null,2)+'\n'),sha})});
+   if(r.status===409||r.status===422)continue; // alguien guardó antes: se vuelve a leer y se reintenta
+   if(!r.ok){const e=Error(r.status===401?(useWorker?'clave incorrecta':'token no válido'):r.status===403||r.status===404?'sin permiso de escritura':'el servidor respondió '+r.status);e.status=r.status;throw e}
+   data=sorted;store.set(KEY,data);
+   for(const k of Object.keys(batch))if(pending[k]===batch[k])delete pending[k];
+   store.set(PENDING_KEY,pending);
+  }
+  if(Object.keys(pending).length)throw Error('no se pudo confirmar tras varios intentos');
+  setState('✓ Guardado en GitHub · '+new Date().toLocaleTimeString('es-CL',{hour:'2-digit',minute:'2-digit',hourCycle:'h23'}),'ok');
+ }catch(e){
+  setState('⚠ No se guardó en GitHub ('+e.message+'). Los cambios quedan en este equipo.','error');$('retry').hidden=false;
+  if(e.status===401){logout();setState('⚠ '+(useWorker?'La clave cambió':'El token ya no es válido')+'. Ingrese de nuevo para guardar los cambios pendientes.','error')}
+ }finally{saving=false;render()}
+}
+$('retry').onclick=saveToGitHub;
+async function loadRemote(){
+ if(saving)return;
+ try{
+  let turns;
+  try{turns=(await readGitHub()).turns}
+  catch(e){const r=await fetch(PUBLIC_JSON+'?t='+Date.now(),{cache:'no-store'});if(!r.ok)throw Error('HTTP '+r.status);turns=turnsOf(await r.json())}
+  data=turns;store.set(KEY,data);render();
+  if(Object.keys(pending).length)setState('Hay cambios sin guardar en GitHub.'+(admin?'':' Ingrese como administrador para guardarlos.'),'error');
+  else if(!$('saveState').classList.contains('ok'))setState('Turnos cargados desde GitHub.');
+ }catch(e){setState('Sin conexión: se muestran los últimos turnos guardados en este equipo.','error')}
+}
+
+// ===== Ingreso de administrador =====
+function openLogin(){
+ if(useWorker){
+  $('loginTitle').textContent='Clave de administrador';
+  document.querySelector('#loginModal > .panel > p.login-help').textContent='Ingrese su clave. Los cambios se guardan directamente en GitHub.';
+  document.querySelector('#loginModal details').hidden=true;$('token').placeholder='Clave';$('forget').textContent='Olvidar clave guardada';
+ }
+ const saved=store.get(TOKEN_KEY,'');
+ $('token').value=saved;$('forget').hidden=!saved;$('loginError').textContent='';
+ $('loginModal').classList.add('open');$('token').focus();
+}
+async function login(){
+ const t=$('token').value.trim();if(!t){$('loginError').textContent='Pegue el token.';return}
+ $('loginOk').disabled=true;$('loginError').textContent='Verificando…';
+ try{
+  token=t;
+  if(useWorker){const r=await fetch(WORKER+'/check',{headers:{'Authorization':'Bearer '+t},cache:'no-store'});if(!r.ok){const e=Error('HTTP '+r.status);e.status=r.status;throw e}}
+  const {turns}=await readGitHub();
+  if($('remember').checked)store.set(TOKEN_KEY,t);else store.del(TOKEN_KEY);
+  admin=true;data=turns;store.set(KEY,data);closeModal('loginModal');render();
+  setState(Object.keys(pending).length?'Guardando cambios pendientes…':'Modo administrador listo.');
+  saveToGitHub();
+ }catch(e){
+  token='';$('loginError').textContent=e.status===401?(useWorker?'Clave incorrecta.':'Token no válido o vencido.'):e.status===404?'El token no tiene acceso al repositorio Calendario.':'No se pudo verificar ('+e.message+').';
+ }finally{$('loginOk').disabled=false}
+}
+function logout(){admin=false;token='';render()}
+$('auth').onclick=()=>admin?logout():openLogin();
+$('loginOk').onclick=login;$('loginCancel').onclick=()=>closeModal('loginModal');
+$('token').addEventListener('keydown',e=>{if(e.key==='Enter')login()});
+$('forget').onclick=()=>{store.del(TOKEN_KEY);$('token').value='';$('forget').hidden=true;$('loginError').textContent=useWorker?'Clave olvidada en este equipo.':'Token olvidado en este equipo.'};
+for(const id of ['modal','loginModal'])$(id).addEventListener('click',e=>{if(e.target.id===id)closeModal(id)});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')for(const id of ['modal','loginModal'])closeModal(id)});
+
+// ===== Navegación, respaldo y avisos =====
+$('prev').onclick=()=>{month--;if(month<0){month=11;year--}render()};
+$('next').onclick=()=>{month++;if(month>11){month=0;year++}render()};
+$('today').onclick=()=>{year=+todayCL.slice(0,4);month=+todayCL.slice(5,7)-1;render()};
+$('export').onclick=()=>{const blob=new Blob([JSON.stringify({app:'MOBIX calendario',data:view()},null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='Calendario_MOBIX.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)};
+$('import').onclick=()=>{if(admin)$('file').click()};
+$('file').onchange=async e=>{
+ if(!admin)return;
+ try{
+  const v=JSON.parse(await e.target.files[0].text());
+  if(v.app!=='MOBIX calendario'||!v.data||Array.isArray(v.data)||typeof v.data!=='object')throw Error();
+  if(!confirm('¿Reemplazar todos los turnos por los del respaldo y guardarlos en GitHub?'))return;
+  const cur=view();for(const k of Object.keys(cur))if(!(k in v.data))pending[k]=null;
+  for(const [k,t] of Object.entries(v.data))pending[k]=t;
+  store.set(PENDING_KEY,pending);render();saveToGitHub();
+ }catch{setState('⚠ El archivo no es un respaldo válido del calendario.','error')}
+ finally{e.target.value=''}
+};
+window.addEventListener('beforeunload',e=>{if(Object.keys(pending).length){e.preventDefault();e.returnValue=''}});
+render();loadRemote();
+// Actualiza cada 2 minutos mientras la página está visible.
+setInterval(()=>{if(document.visibilityState==='visible')loadRemote()},120000);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')loadRemote()});
+</script>
+<script>
+(function(){
+ const clock=document.getElementById('mobixCurrentTime'),dateLabel=document.getElementById('mobixCurrentDate');
+ const formatter=new Intl.DateTimeFormat('es-CL',{timeZone:'America/Santiago',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'});
+ const dateFormatter=new Intl.DateTimeFormat('es-CL',{timeZone:'America/Santiago',day:'2-digit',month:'2-digit',year:'numeric'});
+ function updateClock(){const now=new Date();clock.textContent=formatter.format(now);dateLabel.textContent=dateFormatter.format(now)}
+ updateClock();setInterval(updateClock,250);document.addEventListener('visibilitychange',updateClock);
+})();
+</script>
+</html>
